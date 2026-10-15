@@ -1,0 +1,6 @@
+Django
+tensorflow
+yfinance
+pandas
+numpy
+scikit-learn
