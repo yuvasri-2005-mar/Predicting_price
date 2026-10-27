@@ -2,18 +2,118 @@
 import numpy as np
 import pandas as pd
 import yfinance as yf
+import tensorflow as tf
 
-from sklearn.preprocessing import MinMaxScaler
-from sklearn.metrics import mean_absolute_error, mean_squared_error
+from datetime import datetime
 
-from tensorflow.keras.models import Sequential
-from tensorflow.keras.layers import Input, LSTM, Dense, Dropout
-from tensorflow.keras.callbacks import EarlyStopping
 
+# ==========================================
+# 1. CUSTOM MIN MAX SCALER USING NUMPY
+# ==========================================
+
+class NumpyMinMaxScaler:
+
+    def fit(self, data):
+        self.minimum = np.min(data, axis=0)
+        self.maximum = np.max(data, axis=0)
+
+        self.range = self.maximum - self.minimum
+
+        # Avoid division by zero
+        self.range = np.where(self.range == 0, 1, self.range)
+
+        return self
+
+    def transform(self, data):
+        return (data - self.minimum) / self.range
+
+    def fit_transform(self, data):
+        self.fit(data)
+        return self.transform(data)
+
+    def inverse_transform(self, data):
+        return (data * self.range) + self.minimum
+
+
+# ==========================================
+# 2. CREATE LSTM MODEL
+# ==========================================
+
+def create_lstm_model():
+
+    model = tf.keras.Sequential([
+
+        tf.keras.layers.Input(shape=(60, 1)),
+
+        tf.keras.layers.LSTM(
+            50,
+            return_sequences=True
+        ),
+
+        tf.keras.layers.Dropout(0.2),
+
+        tf.keras.layers.LSTM(
+            50,
+            return_sequences=False
+        ),
+
+        tf.keras.layers.Dropout(0.2),
+
+        tf.keras.layers.Dense(
+            25,
+            activation="relu"
+        ),
+
+        tf.keras.layers.Dense(1)
+
+    ])
+
+    model.compile(
+        optimizer="adam",
+        loss="mean_squared_error"
+    )
+
+    return model
+
+
+# ==========================================
+# 3. CREATE TIME SERIES SEQUENCES
+# ==========================================
+
+def create_sequences(data, lookback=60):
+
+    X = []
+    y = []
+
+    for i in range(lookback, len(data)):
+
+        X.append(data[i - lookback:i, 0])
+        y.append(data[i, 0])
+
+    X = np.array(X)
+    y = np.array(y)
+
+    X = X.reshape(
+        X.shape[0],
+        X.shape[1],
+        1
+    )
+
+    return X, y
+
+
+# ==========================================
+# 4. STOCK PRICE PREDICTION
+# ==========================================
 
 def predict_stock(stock, years=5):
 
-    # 1. Download stock data
+    lookback = 60
+
+    # --------------------------------------
+    # Download historical stock data
+    # --------------------------------------
+
     data = yf.download(
         stock,
         period=f"{years}y",
@@ -24,120 +124,223 @@ def predict_stock(stock, years=5):
 
     if data.empty:
         raise ValueError(
-            "Stock data unavailable. Check your internet connection."
+            "No stock data found. Check the stock symbol."
         )
 
-    close = data["Close"]
+    # Handle possible MultiIndex columns from yfinance
+    if isinstance(data.columns, pd.MultiIndex):
 
-    if isinstance(close, pd.DataFrame):
-        close = close.iloc[:, 0]
+        close_data = data["Close"]
 
-    prices = close.to_numpy().reshape(-1, 1)
-    dates = data.index
+        if isinstance(close_data, pd.DataFrame):
+            close_data = close_data.iloc[:, 0]
 
-    window = 60
+    else:
+        close_data = data["Close"]
 
-    if len(prices) < 200:
+    close_data = close_data.dropna()
+
+    prices = close_data.to_numpy(dtype=np.float64).reshape(-1, 1)
+
+    dates = close_data.index
+
+    if len(prices) <= lookback + 20:
         raise ValueError(
-            "Not enough historical data to train the model."
+            "Not enough historical data to train the LSTM model."
         )
 
-    # 2. Chronological train/test split
-    split = int(len(prices) * 0.80)
+    # --------------------------------------
+    # Chronological train-test split
+    # --------------------------------------
 
-    scaler = MinMaxScaler()
-    scaler.fit(prices[:split])
+    split_index = int(len(prices) * 0.80)
 
-    scaled = scaler.transform(prices)
+    train_data = prices[:split_index]
 
-    # 3. Create sequences of 60 previous trading days
-    X, y = [], []
+    if len(train_data) <= lookback:
+        raise ValueError(
+            "Not enough training data."
+        )
 
-    for i in range(window, len(scaled)):
-        X.append(scaled[i - window:i, 0])
-        y.append(scaled[i, 0])
+    # --------------------------------------
+    # Scale data using training data only
+    # --------------------------------------
 
-    X = np.array(X).reshape(-1, window, 1)
-    y = np.array(y)
+    scaler = NumpyMinMaxScaler()
 
-    train_end = split - window
+    train_scaled = scaler.fit_transform(train_data)
 
-    X_train = X[:train_end]
-    y_train = y[:train_end]
+    all_scaled = scaler.transform(prices)
 
-    X_test = X[train_end:]
-    y_test = y[train_end:]
+    # --------------------------------------
+    # Create training sequences
+    # --------------------------------------
 
-    # 4. Build the LSTM network
-    model = Sequential([
-        Input(shape=(window, 1)),
-        LSTM(50, return_sequences=True),
-        Dropout(0.2),
-        LSTM(50),
-        Dropout(0.2),
-        Dense(25, activation="relu"),
-        Dense(1)
-    ])
-
-    model.compile(
-        optimizer="adam",
-        loss="mean_squared_error"
+    X_train, y_train = create_sequences(
+        train_scaled,
+        lookback
     )
 
-    # 5. Train the model
-    early_stop = EarlyStopping(
+    # --------------------------------------
+    # Create testing sequences
+    # Include previous 60 days for test input
+    # --------------------------------------
+
+    test_data = all_scaled[split_index - lookback:]
+
+    X_test, y_test = create_sequences(
+        test_data,
+        lookback
+    )
+
+    if len(X_train) == 0 or len(X_test) == 0:
+        raise ValueError(
+            "Unable to create training or testing sequences."
+        )
+
+    # --------------------------------------
+    # Build LSTM model
+    # --------------------------------------
+
+    model = create_lstm_model()
+
+    # --------------------------------------
+    # Early stopping
+    # --------------------------------------
+
+    early_stopping = tf.keras.callbacks.EarlyStopping(
         monitor="val_loss",
-        patience=4,
+        patience=5,
         restore_best_weights=True
     )
+
+    # --------------------------------------
+    # Train model
+    # --------------------------------------
 
     model.fit(
         X_train,
         y_train,
-        epochs=20,
+        epochs=30,
         batch_size=32,
         validation_split=0.1,
+        callbacks=[early_stopping],
         shuffle=False,
-        callbacks=[early_stop],
         verbose=0
     )
 
-    # 6. Predict the test period
-    predicted_scaled = model.predict(X_test, verbose=0)
+    # --------------------------------------
+    # Predict test data
+    # --------------------------------------
 
-    predicted = scaler.inverse_transform(predicted_scaled)
-    actual = scaler.inverse_transform(y_test.reshape(-1, 1))
-
-    # 7. Calculate evaluation metrics
-    mae = mean_absolute_error(actual, predicted)
-    rmse = np.sqrt(mean_squared_error(actual, predicted))
-
-    # 8. Estimate the next trading day's price
-    last_window = scaled[-window:].reshape(1, window, 1)
-
-    next_scaled = model.predict(last_window, verbose=0)
-
-    next_price = float(
-        scaler.inverse_transform(next_scaled)[0, 0]
+    test_predictions = model.predict(
+        X_test,
+        verbose=0
     )
 
-    # 9. Prepare chart data
-    test_dates = dates[split:]
+    # Convert predictions to original prices
+    predicted_prices = scaler.inverse_transform(
+        test_predictions
+    )
 
-    chart_data = {
-        "dates": [
-            d.strftime("%Y-%m-%d")
-            for d in test_dates
-        ],
-        "actual": actual.flatten().round(2).tolist(),
-        "predicted": predicted.flatten().round(2).tolist(),
-    }
+    actual_prices = scaler.inverse_transform(
+        y_test.reshape(-1, 1)
+    )
+
+    # --------------------------------------
+    # Calculate MAE and RMSE
+    # --------------------------------------
+
+    mae = np.mean(
+        np.abs(actual_prices - predicted_prices)
+    )
+
+    rmse = np.sqrt(
+        np.mean(
+            (actual_prices - predicted_prices) ** 2
+        )
+    )
+
+    # --------------------------------------
+    # Predict next trading observation
+    # --------------------------------------
+
+    last_60_days = all_scaled[-lookback:]
+
+    next_input = last_60_days.reshape(
+        1,
+        lookback,
+        1
+    )
+
+    next_scaled_prediction = model.predict(
+        next_input,
+        verbose=0
+    )
+
+    next_prediction = scaler.inverse_transform(
+        next_scaled_prediction
+    )[0][0]
+
+    # --------------------------------------
+    # Current stock price
+    # --------------------------------------
+
+    current_price = float(prices[-1][0])
+
+    # --------------------------------------
+    # Prepare chart data
+    # --------------------------------------
+
+    test_dates = dates[split_index:]
+
+    chart_dates = [
+        date.strftime("%Y-%m-%d")
+        for date in test_dates
+    ]
+
+    actual_chart = [
+        round(float(value), 2)
+        for value in actual_prices.flatten()
+    ]
+
+    predicted_chart = [
+        round(float(value), 2)
+        for value in predicted_prices.flatten()
+    ]
+
+    # --------------------------------------
+    # Return results to Django view
+    # --------------------------------------
 
     return {
-        "stock": stock,
-        "latest_price": round(float(prices[-1, 0]), 2),
-        "next_price": round(next_price, 2),
-        "mae": round(float(mae), 2),
-        "rmse": round(float(rmse), 2),
-        "chart_data": chart_data,
+
+        "stock": stock.upper(),
+
+        "current_price": round(current_price, 2),
+
+        "predicted_price": round(
+            float(next_prediction), 2
+        ),
+
+        "mae": round(float(mae), 4),
+
+        "rmse": round(float(rmse), 4),
+
+        "dates": chart_dates,
+
+        "actual_prices": actual_chart,
+
+        "predicted_prices": predicted_chart,
+
+        "chart_dates": chart_dates,
+
+        "chart_actual": actual_chart,
+
+        "chart_predicted": predicted_chart,
+
+        "years": years,
+
+        "total_records": len(prices)
+
     }
