@@ -1,146 +1,166 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Prediction Results</title>
+{% extends 'predictor/base.html' %}
+{% load static %}
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          rel="stylesheet">
+{% block content %}
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-</head>
+<div class="container">
 
-<body class="bg-light">
+    <!-- Prediction Result -->
 
-<nav class="navbar navbar-dark bg-dark">
-    <div class="container">
-        <a class="navbar-brand" href="/">StockAI Predictor</a>
-        <a href="/" class="btn btn-outline-light btn-sm">
-            New Prediction
+    <div class="main-card text-center mb-4">
+
+        <h2 class="mb-4">
+            Tesla Resale Prediction Result
+        </h2>
+
+        <h5>Tesla {{ vehicle.model }}</h5>
+
+        <h1 class="text-success mt-4">
+            ₹{{ price|floatformat:2 }}
+        </h1>
+
+        <p class="text-muted">
+            Estimated Resale Price
+        </p>
+
+        <hr>
+
+        <div class="text-start">
+
+            <p>
+                <strong>Manufacturing Year:</strong>
+                {{ vehicle.manufacture_year }}
+            </p>
+
+            <p>
+                <strong>Odometer:</strong>
+                {{ vehicle.odometer_km }} KM
+            </p>
+
+            <p>
+                <strong>Battery Health:</strong>
+                {{ vehicle.battery_health_pct }}%
+            </p>
+
+            <p>
+                <strong>Condition:</strong>
+                {{ vehicle.condition_score }}/10
+            </p>
+
+            <p>
+                <strong>Previous Owners:</strong>
+                {{ vehicle.previous_owners }}
+            </p>
+
+        </div>
+
+        <a href="/" class="btn btn-danger mt-3">
+            Predict Another Vehicle
         </a>
+
     </div>
-</nav>
 
-<div class="container py-4">
 
-    <h2 class="mb-4">{{ stock }} Prediction Dashboard</h2>
+    <!-- Model Evaluation -->
 
-    <div class="row g-3 mb-4">
+    <h2 class="text-center mb-4">
+        LSTM Model Evaluation
+    </h2>
 
-        <div class="col-md-6 col-lg-3">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <p class="text-muted">Latest Closing Price</p>
-                    <h4>{{ latest_price }}</h4>
-                </div>
+    {% if metrics %}
+
+    <div class="row mb-4">
+
+        <div class="col-md-3 mb-3">
+            <div class="main-card text-center">
+                <h6>MAE</h6>
+                <h4>₹{{ metrics.mae|floatformat:2 }}</h4>
             </div>
         </div>
 
-        <div class="col-md-6 col-lg-3">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <p class="text-muted">Estimated Next Price</p>
-                    <h4>{{ next_price }}</h4>
-                </div>
+        <div class="col-md-3 mb-3">
+            <div class="main-card text-center">
+                <h6>RMSE</h6>
+                <h4>₹{{ metrics.rmse|floatformat:2 }}</h4>
             </div>
         </div>
 
-        <div class="col-md-6 col-lg-3">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <p class="text-muted">MAE</p>
-                    <h4>{{ mae }}</h4>
-                </div>
+        <div class="col-md-3 mb-3">
+            <div class="main-card text-center">
+                <h6>Accuracy Within 10%</h6>
+                <h4>{{ metrics.tolerance_accuracy|floatformat:2 }}%</h4>
             </div>
         </div>
 
-        <div class="col-md-6 col-lg-3">
-            <div class="card shadow-sm h-100">
-                <div class="card-body">
-                    <p class="text-muted">RMSE</p>
-                    <h4>{{ rmse }}</h4>
-                </div>
+        <div class="col-md-3 mb-3">
+            <div class="main-card text-center">
+                <h6>Category Accuracy</h6>
+                <h4>{{ metrics.category_accuracy|floatformat:2 }}%</h4>
             </div>
         </div>
 
     </div>
 
-    <div class="card shadow-sm border-0">
-        <div class="card-body">
-            <h5 class="mb-3">
-                Actual vs Predicted Closing Prices
-            </h5>
+    <!-- Visualization Charts -->
 
-            <canvas id="stockChart"></canvas>
+    <div class="row">
+
+        <div class="col-md-6 mb-4">
+            <div class="main-card">
+                <h5>Actual vs Predicted Price</h5>
+
+                <img
+                    src="{% static 'plots/actual_vs_predicted.png' %}"
+                    class="img-fluid"
+                    alt="Actual versus predicted price">
+            </div>
         </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="main-card">
+                <h5>Prediction Error Distribution</h5>
+
+                <img
+                    src="{% static 'plots/error_distribution.png' %}"
+                    class="img-fluid"
+                    alt="Prediction error distribution">
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="main-card">
+                <h5>Training and Validation Loss</h5>
+
+                <img
+                    src="{% static 'plots/training_loss.png' %}"
+                    class="img-fluid"
+                    alt="Training and validation loss">
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="main-card">
+                <h5>Confusion Matrix</h5>
+
+                <img
+                    src="{% static 'plots/confusion_matrix.png' %}"
+                    class="img-fluid"
+                    alt="Price category confusion matrix">
+            </div>
+        </div>
+
     </div>
 
-    <div class="alert alert-warning mt-4">
-        This is an experimental estimate, not a guaranteed future price.
-        Historical accuracy does not guarantee future performance.
-    </div>
+    {% else %}
+
+        <div class="alert alert-warning text-center">
+            Model evaluation is not available.
+            Please train the LSTM model first.
+        </div>
+
+    {% endif %}
 
 </div>
 
-{{ chart_data|json_script:"chart-data" }}
-
-<script>
-    const data = JSON.parse(
-        document.getElementById("chart-data").textContent
-    );
-
-    const ctx = document.getElementById("stockChart");
-
-    new Chart(ctx, {
-        type: "line",
-
-        data: {
-            labels: data.dates,
-
-            datasets: [
-                {
-                    label: "Actual Price",
-                    data: data.actual,
-                    borderColor: "#198754",
-                    borderWidth: 2,
-                    pointRadius: 0,
-                    tension: 0.1
-                },
-                {
-                    label: "LSTM Predicted Price",
-                    data: data.predicted,
-                    borderColor: "#0d6efd",
-                    borderWidth: 2,
-                    pointRadius: 0,
-                    tension: 0.1
-                }
-            ]
-        },
-
-        options: {
-            responsive: true,
-            interaction: {
-                intersect: false,
-                mode: "index"
-            },
-            scales: {
-                x: {
-                    ticks: {
-                        maxTicksLimit: 10
-                    }
-                },
-                y: {
-                    title: {
-                        display: true,
-                        text: "Closing Price"
-                    }
-                }
-            }
-        }
-    });
-</script>
-
-</body>
-</html>
+{% endblock %}

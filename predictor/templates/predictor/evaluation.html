@@ -1,0 +1,92 @@
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Tesla Model Evaluation</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <style>
+        body {
+            background: #f3f5f8;
+        }
+
+        .chart-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,.08);
+            margin-bottom: 25px;
+        }
+
+        .chart-card img {
+            width: 100%;
+            height: auto;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container py-5">
+
+    <h2 class="text-center mb-4">
+        Tesla LSTM Model Evaluation
+    </h2>
+
+    <p class="text-center text-muted">
+        Model performance visualizations
+    </p>
+
+    <div class="row">
+
+        <div class="col-md-6">
+            <div class="chart-card">
+                <h5>Actual vs Predicted Price</h5>
+                <img src="{% static 'plots/actual_vs_predicted.png' %}"
+                     alt="Actual versus predicted price chart">
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="chart-card">
+                <h5>Prediction Error Distribution</h5>
+                <img src="{% static 'plots/error_distribution.png' %}"
+                     alt="Prediction error histogram">
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="chart-card">
+                <h5>Training and Validation Loss</h5>
+                <img src="{% static 'plots/training_loss.png' %}"
+                     alt="Training and validation loss chart">
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="chart-card">
+                <h5>Confusion Matrix</h5>
+                <img src="{% static 'plots/confusion_matrix.png' %}"
+                     alt="Price category confusion matrix">
+            </div>
+        </div>
+
+    </div>
+
+    <div class="text-center">
+        <a href="/" class="btn btn-dark">
+            Back to Prediction
+        </a>
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -1,259 +1,259 @@
-from pathlib import Path
+# Tesla Car Resale Price Prediction Using LSTM
 
-content = r"""# Stock Price Prediction Web Application Using LSTM and Django
+## 1. Project Overview
 
-A machine-learning web application that uses an LSTM (Long Short-Term Memory) neural network to learn from historical stock closing prices and estimate the next trading-day closing price. Django powers the web application, while Chart.js displays actual and predicted prices.
+The Tesla Car Resale Price Prediction System is a machine learning web application developed using Python, Django, and Long Short-Term Memory (LSTM) Neural Networks.
 
-> **Disclaimer:** This project is for educational purposes only. Predictions are estimates, not financial advice or guarantees of future market performance.
+The application estimates the resale price of Tesla vehicles based on vehicle specifications and historical comparable listings.
 
-## Features
+The predicted resale price is displayed in Indian Rupees (INR).
 
-- Select a supported stock from a dropdown.
-- Choose a historical data period (1, 2, or 5 years).
-- Retrieve historical market data using `yfinance`.
-- Normalize closing prices with `MinMaxScaler`.
-- Create 60-trading-day input sequences for the LSTM model.
-- Train an LSTM model using TensorFlow/Keras.
-- Estimate the next observation's closing price.
-- Evaluate predictions with Mean Absolute Error (MAE) and Root Mean Squared Error (RMSE).
-- Visualize actual and predicted test-period prices with Chart.js.
-- Extendable with user authentication and prediction history.
+The project also includes model evaluation metrics and graphical visualizations to understand prediction performance.
 
-## Technology Stack
+## 2. Project Objectives
 
-- **Language:** Python
-- **Web framework:** Django
-- **Deep learning:** TensorFlow / Keras
-- **Market data:** yfinance
-- **Data processing:** Pandas, NumPy
-- **Preprocessing and metrics:** scikit-learn
-- **Frontend:** HTML, Bootstrap 5, JavaScript
-- **Charts:** Chart.js
-- **Database:** SQLite (Django default; prediction history requires an additional model and save operation)
+- Develop a Django-based Tesla resale price prediction application.
+- Implement an LSTM Neural Network.
+- Process vehicle datasets using Pandas and NumPy.
+- Predict estimated resale prices in INR.
+- Evaluate model performance using MAE and RMSE.
+- Calculate tolerance-based prediction accuracy.
+- Generate a price-category confusion matrix.
+- Visualize actual versus predicted prices.
+- Display model training and prediction error graphs.
 
-## Project Structure
+## 3. Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| Python | Programming language |
+| Django | Web application framework |
+| TensorFlow / Keras | LSTM model development |
+| NumPy | Numerical calculations |
+| Pandas | Dataset processing |
+| Matplotlib | Data visualization |
+| HTML | Web page structure |
+| CSS | Web page styling |
+| Bootstrap 5 | Responsive user interface |
+| SQLite | Django default database |
+
+## 4. Project Structure
 
 ```text
 stock_project/
-├── manage.py
+│
+├── dataset/
+│   └── tesla_resale_sample.csv
+│
+├── ml_models/
+│   ├── tesla_resale_lstm.keras
+│   ├── feature_scaler.json
+│   └── target_scaler.json
+│
+├── static/
+│   └── plots/
+│       ├── actual_vs_predicted.png
+│       ├── error_distribution.png
+│       ├── training_loss.png
+│       └── confusion_matrix.png
+│
+├── predictor/
+│   ├── migrations/
+│   ├── templates/
+│   │   └── predictor/
+│   │       ├── base.html
+│   │       ├── home.html
+│   │       ├── result.html
+│   │       └── evaluation.html
+│   │
+│   ├── __init__.py
+│   ├── admin.py
+│   ├── apps.py
+│   ├── forms.py
+│   ├── models.py
+│   ├── services.py
+│   ├── tests.py
+│   ├── urls.py
+│   └── views.py
+│
 ├── stock_project/
 │   ├── __init__.py
+│   ├── asgi.py
 │   ├── settings.py
 │   ├── urls.py
-│   ├── asgi.py
-│   └── wsgi.py
-└── predictor/
-    ├── migrations/
-    ├── templates/
-    │   └── predictor/
-    │       ├── home.html
-    │       └── result.html
-    ├── __init__.py
-    ├── admin.py
-    ├── apps.py
-    ├── forms.py
-    ├── models.py
-    ├── services.py
-    ├── tests.py
-    ├── urls.py
-    └── views.py
+│   ├── wsgi.py
+│
+├── db.sqlite3
+├── manage.py
+├── train_model.py
+├── requirements.txt
+└── README.md
 ```
 
-## Requirements
+Generated model and visualization files appear after successful model training.
 
-- Python version compatible with the installed Django and TensorFlow releases.
-- Internet connection to retrieve market data and load CDN-hosted frontend libraries.
-- Sufficient RAM and CPU resources to train the model.
-- A supported stock ticker with enough historical data.
+## 5. Dataset Description
 
-TensorFlow installation support varies by Python version and operating system. If installation fails, use a Python version supported by the TensorFlow release you intend to install.
+Dataset file: `tesla_resale_sample.csv`
 
-## Installation and Setup
+### Dataset attributes
 
-### 1. Create and enter the project
+| Column | Description |
+|---|---|
+| vehicle_id | Unique vehicle identifier |
+| listing_date | Vehicle listing date |
+| model | Tesla model |
+| manufacture_year | Manufacturing year |
+| odometer_km | Distance travelled |
+| battery_health_pct | Battery health percentage |
+| condition_score | Vehicle condition score |
+| previous_owners | Number of previous owners |
+| price_inr | Resale price in INR |
+
+### Tesla models included
+
+- Model 3
+- Model S
+- Model X
+- Model Y
+
+**Dataset limitation:** The supplied sample dataset contains synthetic records created for educational purposes. It does not represent verified resale transactions.
+
+## 6. Installation Requirements
+
+Install Python and the required dependencies.
+
+Run:
 
 ```bash
-django-admin startproject stock_project
-cd stock_project
-python manage.py startapp predictor
+python -m pip install -r requirements.txt
 ```
 
-### 2. Install dependencies
+The project requires:
+
+- Django
+- NumPy
+- Pandas
+- TensorFlow
+- Matplotlib
+
+TensorFlow compatibility depends on the installed Python version and operating system.
+
+## 7. How to Run the Project
+
+### Step 1: Open the project
+
+Open the existing `stock_project` folder in Visual Studio Code.
+
+### Step 2: Install dependencies
 
 ```bash
-python -m pip install django tensorflow yfinance pandas numpy scikit-learn
+python -m pip install -r requirements.txt
 ```
 
-The frontend uses Bootstrap and Chart.js through CDN links in the templates, so those libraries do not need to be installed with pip.
+### Step 3: Prepare the dataset
 
-### 3. Register the app
+Place the dataset in:
 
-Add `"predictor"` to `INSTALLED_APPS` in `stock_project/settings.py`.
-
-```python
-INSTALLED_APPS = [
-    "django.contrib.admin",
-    "django.contrib.auth",
-    "django.contrib.contenttypes",
-    "django.contrib.sessions",
-    "django.contrib.messages",
-    "django.contrib.staticfiles",
-    "predictor",
-]
+```text
+dataset/tesla_resale_sample.csv
 ```
 
-### 4. Configure project URLs
+### Step 4: Train the LSTM model
 
-In `stock_project/urls.py`:
-
-```python
-from django.contrib import admin
-from django.urls import path, include
-
-urlpatterns = [
-    path("admin/", admin.site.urls),
-    path("", include("predictor.urls")),
-]
+```bash
+python train_model.py
 ```
 
-Create `predictor/urls.py`:
+The training process generates:
 
-```python
-from django.urls import path
-from . import views
+- `tesla_resale_lstm.keras`
+- `feature_scaler.json`
+- `target_scaler.json`
 
-urlpatterns = [
-    path("", views.home, name="home"),
-    path("predict/", views.predict, name="predict"),
-]
+It also generates evaluation graphs inside `static/plots/`.
+
+### Step 5: Check Django configuration
+
+```bash
+python manage.py check
 ```
 
-### 5. Add the application files
-
-Create and populate the following files using the project implementation:
-
-- `predictor/forms.py` — stock and historical-period form.
-- `predictor/services.py` — download data, preprocess, train the LSTM, evaluate, and forecast.
-- `predictor/views.py` — validate the form and render the home/results pages.
-- `predictor/templates/predictor/home.html` — stock selection page.
-- `predictor/templates/predictor/result.html` — results dashboard and Chart.js graph.
-
-Keep Django's default template configuration so templates inside the app's `templates` folder can be discovered.
-
-### 6. Apply database migrations and start the server
+### Step 6: Apply migrations
 
 ```bash
 python manage.py migrate
+```
+
+### Step 7: Start the development server
+
+```bash
 python manage.py runserver
 ```
 
-Open <http://127.0.0.1:8000/> in your browser.
+### Step 8: Open the application
 
-## How to Use
+Prediction page:
 
-1. Open the web application.
-2. Select a stock, such as TCS, Infosys, Reliance, Apple, or Microsoft.
-3. Select the historical data period.
-4. Click **Train Model & Predict**.
-5. Wait while historical data is retrieved and the model is trained.
-6. Review the latest available closing price, estimated next price, MAE, RMSE, and actual-versus-predicted chart.
+```text
+http://127.0.0.1:8000/
+```
 
-Stock ticker examples used in the form:
+Evaluation page:
 
-| Company | Ticker |
+```text
+http://127.0.0.1:8000/evaluation/
+```
+
+## 8. Working Process
+
+1. User opens the Tesla resale prediction application.
+2. User selects a Tesla model.
+3. User enters manufacturing year.
+4. User enters odometer reading.
+5. User enters battery health percentage.
+6. User selects vehicle condition.
+7. User enters previous owner count.
+8. Django validates the submitted information.
+9. The application prepares numerical input features.
+10. The trained LSTM model processes the input sequence.
+11. The model predicts the estimated resale price.
+12. The predicted price is displayed in INR.
+
+## 9. LSTM Neural Network Architecture
+
+The project uses the following architecture:
+
+```text
+Input Layer (12 Time Steps, 9 Features)
+             |
+             v
+       LSTM (64 Units)
+             |
+             v
+        Dropout (0.2)
+             |
+             v
+       LSTM (32 Units)
+             |
+             v
+        Dropout (0.2)
+             |
+             v
+       Dense (16 Units)
+             |
+             v
+        Output (1 Unit)
+             |
+             v
+    Predicted Resale Price
+```
+
+### Model configuration
+
+| Parameter | Value |
 |---|---|
-| Tata Consultancy Services | `TCS.NS` |
-| Infosys | `INFY.NS` |
-| Reliance Industries | `RELIANCE.NS` |
-| HDFC Bank | `HDFCBANK.NS` |
-| Apple | `AAPL` |
-| Microsoft | `MSFT` |
-
-Data availability and ticker support depend on the provider and may change.
-
-## Machine Learning Workflow
-
-1. **Data collection:** Download daily historical prices using `yfinance`.
-2. **Feature selection:** Use the adjusted closing-price series returned by the configured download.
-3. **Chronological split:** Allocate the earliest 80% of observations to training and the remaining 20% to testing.
-4. **Normalization:** Fit `MinMaxScaler` on the training period and transform the series.
-5. **Sequence creation:** Use the previous 60 trading-day values to predict the next value.
-6. **Model training:** Train a stacked LSTM model with dropout and a dense output layer.
-7. **Evaluation:** Compare test predictions with actual prices using MAE and RMSE.
-8. **Forecast:** Use the latest 60 available observations to estimate the next daily observation.
-9. **Visualization:** Send chart data to the Django template and render it with Chart.js.
-
-### Model Architecture
-
-- Input shape: `(60, 1)`
-- LSTM layer: 50 units, returns sequences
-- Dropout: 20%
-- LSTM layer: 50 units
-- Dropout: 20%
-- Dense layer: 25 units with ReLU activation
-- Output layer: 1 unit
-
-The model uses the Adam optimizer and mean squared error loss. Early stopping can stop training when validation loss no longer improves.
-
-## Evaluation Metrics
-
-- **MAE (Mean Absolute Error):** Average absolute difference between actual and predicted prices.
-- **RMSE (Root Mean Squared Error):** Square root of the average squared prediction error; larger errors have more influence.
-
-These metrics measure forecast error, not investment profitability. Compare the LSTM with a simple baseline (for example, predicting the next close as the latest observed close) before claiming that it improves forecasting.
-
-## Important Implementation Notes
-
-- The current prototype trains a model during each prediction request. This may be slow and resource-intensive. For deployment, train models in a background task, save versioned model artifacts, and cache market data/results where appropriate.
-- The displayed next-day estimate is not guaranteed to be accurate.
-- A daily observation corresponds to a trading session, not necessarily the next calendar day.
-- The basic implementation does not automatically save prediction history to SQLite. Add a Django model and save operation if that feature is required.
-- The sample model uses only closing prices. Additional features such as OHLCV values or technical indicators require corresponding preprocessing and careful validation.
-- Use chronological validation/backtesting and avoid fitting preprocessing steps on future test data.
-- Handle provider failures, missing data, rate limits, and invalid tickers in production.
-- For a public deployment, configure `DEBUG=False`, set a secure `SECRET_KEY`, configure `ALLOWED_HOSTS`, use HTTPS, and follow Django's deployment checklist.
-
-## Troubleshooting
-
-### No stock data downloaded
-
-- Check your internet connection.
-- Verify the ticker symbol.
-- Try a different supported ticker.
-- Confirm that the provider has enough history for the selected period.
-
-### TensorFlow installation fails
-
-- Check the Python version and operating-system compatibility for the TensorFlow release.
-- Create a virtual environment and install a supported version of Python/TensorFlow.
-
-### Prediction takes too long
-
-- The prototype trains the model for every request.
-- Reduce the training workload during development or implement model caching and background training.
-
-### Template not found
-
-- Confirm the path is exactly `predictor/templates/predictor/home.html` or `result.html`.
-- Confirm `"predictor"` is in `INSTALLED_APPS`.
-- Confirm Django's `APP_DIRS` template setting is enabled.
-
-## Future Enhancements
-
-- User registration, login, and logout.
-- Save and display prediction history.
-- Train and cache models separately from web requests.
-- Add technical indicators and additional market features.
-- Compare LSTM with GRU and baseline models.
-- Add chronological backtesting and forecast error charts.
-- Add downloadable prediction reports.
-- Deploy the application to a suitable hosting service.
-
-## License
-
-Choose and add a license before distributing this project publicly.
-
-## Disclaimer
-
-This software is an educational demonstration of time-series forecasting. It does not provide financial, investment, or trading advice. Historical data and model outputs can be incomplete or inaccurate, and future market prices are uncertain.
-"""
+| Algorithm | LSTM Neural Network |
+| Optimizer | Adam |
+| Loss Function | Mean Squared Error |
+|

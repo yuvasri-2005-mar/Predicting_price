@@ -1,54 +1,119 @@
 
+import os
+import json
+
 from django.shortcuts import render
+from django.conf import settings
 
-from .forms import StockPredictionForm
-from .services import predict_stock
+from .forms import TeslaPredictionForm
+from .services import predict_resale_price
 
+
+# --------------------------------------------------
+# HOME AND PREDICTION VIEW
+# --------------------------------------------------
 
 def home(request):
-    form = StockPredictionForm()
+
+    if request.method == "POST":
+
+        form = TeslaPredictionForm(request.POST)
+
+        if form.is_valid():
+
+            vehicle = form.cleaned_data
+
+            try:
+
+                # Get predicted Tesla resale price
+                predicted_price = predict_resale_price(
+                    vehicle
+                )
+
+                # Load model evaluation metrics
+                metrics_path = os.path.join(
+                    settings.BASE_DIR,
+                    "ml_models",
+                    "evaluation_metrics.json"
+                )
+
+                metrics = {}
+
+                if os.path.exists(metrics_path):
+
+                    with open(
+                        metrics_path, "r"
+                    ) as file:
+
+                        metrics = json.load(file)
+
+                context = {
+                    "form": form,
+                    "price": predicted_price,
+                    "vehicle": vehicle,
+                    "metrics": metrics,
+                }
+
+                return render(
+                    request,
+                    "predictor/result.html",
+                    context
+                )
+
+            except (
+                FileNotFoundError,
+                ValueError,
+                KeyError
+            ) as error:
+
+                return render(
+                    request,
+                    "predictor/home.html",
+                    {
+                        "form": form,
+                        "error": str(error),
+                    }
+                )
+
+    else:
+
+        form = TeslaPredictionForm()
+
     return render(
         request,
         "predictor/home.html",
-        {"form": form}
+        {
+            "form": form,
+        }
     )
 
 
-def predict(request):
-    if request.method != "POST":
-        return render(
-            request,
-            "predictor/home.html",
-            {"form": StockPredictionForm()}
-        )
+# --------------------------------------------------
+# EVALUATION VIEW (OPTIONAL)
+# --------------------------------------------------
 
-    form = StockPredictionForm(request.POST)
+def evaluation(request):
 
-    if not form.is_valid():
-        return render(
-            request,
-            "predictor/home.html",
-            {"form": form}
-        )
+    metrics_path = os.path.join(
+        settings.BASE_DIR,
+        "ml_models",
+        "evaluation_metrics.json"
+    )
 
-    stock = form.cleaned_data["stock"]
-    years = int(form.cleaned_data["years"])
+    metrics = {}
 
-    try:
-        result = predict_stock(stock, years)
+    if os.path.exists(metrics_path):
 
-        return render(
-            request,
-            "predictor/result.html",
-            result
-        )
+        with open(
+            metrics_path, "r"
+        ) as file:
 
-    except Exception as error:
-        return render(
-            request,
-            "predictor/home.html",
-            {
-                "form": form,
-                "error": str(error)
-            }
-        )
+            metrics = json.load(file)
+
+    return render(
+        request,
+        "predictor/evaluation.html",
+        {
+            "metrics": metrics,
+        }
+    )

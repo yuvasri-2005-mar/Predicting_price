@@ -1,6 +1,13 @@
-Django
-tensorflow
-yfinance
-pandas
-numpy
-scikit-learn
+
+# Django Framework
+Django>=5.2,<6.0
+
+# Data Processing
+numpy>=2.0
+pandas>=2.2
+
+# Deep Learning - LSTM
+tensorflow>=2.20
+
+# Data Visualization
+matplotlib>=3.9
